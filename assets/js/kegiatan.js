@@ -127,13 +127,10 @@ function populateColumnFilters() {
   fillSelect("filter-mitra", mitra, "Semua Mitra");
 }
 /* ===============================
-   DOWNLOAD FILE (ADVANCED)
-=============================== */
-/* ===============================
-   DOWNLOAD FILE (ADVANCED) - UPDATED v2
+   DOWNLOAD FILE (ADVANCED) - UPDATED v3 (Dengan Link SIMKERMA)
 =============================== */
 
-// 🔥 CSV DOWNLOAD - DENGAN JENIS MITRA, LAPORAN & DOKUMEN
+// 🔥 CSV DOWNLOAD - DENGAN LINK SIMKERMA
 function downloadKegiatanCSV() {
   const data = getFilteredKegiatan();
 
@@ -150,10 +147,11 @@ function downloadKegiatanCSV() {
     "Tanggal",
     "Judul",
     "Mitra",
-    "Jenis Mitra",   // 🔥 BARU
+    "Jenis Mitra",
     "Status",
     "Laporan",
     "Dokumen",
+    "Link SIMKERMA", // 🔥 BARU
   ];
 
   const rows = data.map((d) => [
@@ -164,10 +162,11 @@ function downloadKegiatanCSV() {
     d.tanggal,
     d.deskripsi,
     d.mitra,
-    d.jenisMitra || "",   // 🔥 BARU
+    d.jenisMitra || "",
     d.status,
     d.laporan || "",
     d.dokumen || "",
+    d.linkSimkerma || "", // 🔥 BARU
   ]);
 
   let csvContent =
@@ -182,7 +181,7 @@ function downloadKegiatanCSV() {
   a.click();
 }
 
-// 🔥 EXCEL DOWNLOAD - DENGAN JENIS MITRA, LAPORAN & DOKUMEN
+// 🔥 EXCEL DOWNLOAD - DENGAN LINK SIMKERMA
 function downloadKegiatanExcel() {
   const data = getFilteredKegiatan();
 
@@ -199,10 +198,11 @@ function downloadKegiatanExcel() {
     Tanggal: d.tanggal,
     Judul: d.deskripsi,
     Mitra: d.mitra,
-    "Jenis Mitra": d.jenisMitra || "",   // 🔥 BARU
+    "Jenis Mitra": d.jenisMitra || "",
     Status: d.status,
     Laporan: d.laporan || "",
     Dokumen: d.dokumen || "",
+    "Link SIMKERMA": d.linkSimkerma || "", // 🔥 BARU
   }));
 
   const worksheet = XLSX.utils.json_to_sheet(formatted);
@@ -212,7 +212,7 @@ function downloadKegiatanExcel() {
   XLSX.writeFile(workbook, "data-kegiatan.xlsx");
 }
 
-// 🔥 PDF DOWNLOAD - DENGAN JENIS MITRA, LAPORAN & DOKUMEN
+// 🔥 PDF DOWNLOAD - DENGAN LINK SIMKERMA
 async function downloadKegiatanPDF() {
   const data = getFilteredKegiatan();
 
@@ -222,7 +222,7 @@ async function downloadKegiatanPDF() {
   }
 
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF("l", "mm", "a4"); // landscape biar muat 11 kolom
+  const doc = new jsPDF("l", "mm", "a4"); // landscape biar muat 12 kolom
 
   const tableData = data.map((d) => [
     d.pj,
@@ -232,10 +232,11 @@ async function downloadKegiatanPDF() {
     d.tanggal,
     d.deskripsi,
     d.mitra,
-    d.jenisMitra || "",   // 🔥 BARU
+    d.jenisMitra || "",
     d.status,
     d.laporan || "",
     d.dokumen || "",
+    d.linkSimkerma || "", // 🔥 BARU
   ]);
 
   doc.text("Data Kegiatan Kerjasama", 14, 10);
@@ -250,25 +251,27 @@ async function downloadKegiatanPDF() {
         "Tanggal",
         "Judul",
         "Mitra",
-        "Jenis Mitra",   // 🔥 BARU
+        "Jenis Mitra",
         "Status",
         "Laporan",
         "Dokumen",
+        "Link SIMKERMA", // 🔥 BARU
       ],
     ],
     body: tableData,
     startY: 20,
     styles: { 
-      fontSize: 5,              // 🔥 diperkecil lagi agar muat 11 kolom
+      fontSize: 4.5,              // 🔥 diperkecil sedikit agar muat 12 kolom di A4 Landscape
       cellWidth: "wrap",
       overflow: "linebreak",
       halign: "left",
     },
     columnStyles: {
-      5: { cellWidth: 50 },  // Judul (teks panjang)
-      7: { cellWidth: 30 },  // Jenis Mitra
-      9: { cellWidth: 35 },  // Laporan
-      10: { cellWidth: 35 }, // Dokumen
+      5: { cellWidth: 35 },  // Judul (teks panjang)
+      7: { cellWidth: 25 },  // Jenis Mitra
+      9: { cellWidth: 25 },  // Laporan
+      10: { cellWidth: 25 }, // Dokumen
+      11: { cellWidth: 40 }, // Link SIMKERMA (URL bisa panjang)
     },
   });
 
