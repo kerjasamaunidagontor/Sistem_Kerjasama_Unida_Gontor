@@ -184,6 +184,7 @@ function downloadCSV() {
     "Jenis Mitra",
     "Tingkat",
     "Status",
+    "Link File" // 🔥 DITAMBAHKAN
   ];
 
   const rows = data.map((d) => [
@@ -193,19 +194,25 @@ function downloadCSV() {
     d.jenisMitra,
     d.tingkat,
     d.status,
+    d.linkFile || "" // 🔥 DITAMBAHKAN
   ]);
 
-  let csvContent =
-    headers.join(",") + "\n" + rows.map((r) => r.join(",")).join("\n");
+  // 🔥 Perbaikan kecil: membungkus nilai dengan tanda kutip untuk mencegah error jika ada koma di dalam data
+  const csvContent =
+    headers.join(",") + 
+    "\n" + 
+    rows.map((r) => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
 
-  const blob = new Blob([csvContent], { type: "text/csv" });
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = window.URL.createObjectURL(blob);
 
   const a = document.createElement("a");
   a.href = url;
   a.download = "data-kerjasama.csv";
   a.click();
+  window.URL.revokeObjectURL(url);
 }
+
 function downloadExcel() {
   const data = getFilteredData();
 
@@ -221,14 +228,29 @@ function downloadExcel() {
     "Jenis Mitra": d.jenisMitra,
     Tingkat: d.tingkat,
     Status: d.status,
+    "Link File": d.linkFile || "" // 🔥 DITAMBAHKAN
   }));
 
   const worksheet = XLSX.utils.json_to_sheet(formatted);
+  
+  // 🔥 Opsional: Atur lebar kolom agar "Link File" tidak terlalu sempit
+  const colWidths = [
+    { wch: 25 }, // Mitra
+    { wch: 15 }, // Benua
+    { wch: 15 }, // Negara
+    { wch: 20 }, // Jenis Mitra
+    { wch: 15 }, // Tingkat
+    { wch: 15 }, // Status
+    { wch: 40 }  // Link File
+  ];
+  worksheet['!cols'] = colWidths;
+
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, "Kerjasama");
 
   XLSX.writeFile(workbook, "data-kerjasama.xlsx");
 }
+
 async function downloadPDF() {
   const data = getFilteredData();
 
@@ -237,8 +259,9 @@ async function downloadPDF() {
     return;
   }
 
+  // 🔥 Gunakan orientation 'landscape' (l) agar muat dengan tambahan 1 kolom
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
+  const doc = new jsPDF({ orientation: "landscape" });
 
   const tableData = data.map((d) => [
     d.mitra,
@@ -247,20 +270,23 @@ async function downloadPDF() {
     d.jenisMitra,
     d.tingkat,
     d.status,
+    d.linkFile || "" // 🔥 DITAMBAHKAN
   ]);
 
   doc.text("Data Kerjasama", 14, 10);
 
   doc.autoTable({
-    head: [["Mitra", "Benua", "Negara", "Jenis", "Tingkat", "Status"]],
+    head: [["Mitra", "Benua", "Negara", "Jenis", "Tingkat", "Status", "Link File"]], // 🔥 DITAMBAHKAN
     body: tableData,
     startY: 20,
-    styles: { fontSize: 8 },
+    styles: { fontSize: 8, cellPadding: 2 },
+    columnStyles: {
+      6: { cellWidth: 60, overflow: 'linebreak' } // 🔥 Atur kolom Link File agar tidak terpotong
+    }
   });
 
   doc.save("data-kerjasama.pdf");
 }
-
 /* ===============================
    RENDER TABLE
 =============================== */
