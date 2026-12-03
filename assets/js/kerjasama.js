@@ -179,31 +179,31 @@ function downloadCSV() {
 
   const headers = [
     "Mitra",
-    "Benua",
     "Negara",
+    "Mitra Terkait",
+    "No Surat",
+    "Jenis Dokumen",
     "Jenis Mitra",
-    "Tingkat",
-    "Status",
-    "Link File" // 🔥 DITAMBAHKAN
+    "Link File"
   ];
 
   const rows = data.map((d) => [
-    d.mitra,
-    d.benua,
-    d.negara,
-    d.jenisMitra,
-    d.tingkat,
-    d.status,
-    d.linkFile || "" // 🔥 DITAMBAHKAN
+    d.mitra || "",
+    d.negara || "",
+    d.mitraTerkait || "",
+    d.noSurat || "",
+    d.jenisDokumen || "",
+    d.jenisMitra || "",
+    d.linkFile || ""
   ]);
 
-  // 🔥 Perbaikan kecil: membungkus nilai dengan tanda kutip untuk mencegah error jika ada koma di dalam data
+  // 🔥 Membungkus nilai dengan tanda kutip untuk mencegah error jika ada koma di dalam data
   const csvContent =
     headers.join(",") + 
     "\n" + 
     rows.map((r) => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
 
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" }); // \uFEFF untuk support Excel UTF-8
   const url = window.URL.createObjectURL(blob);
 
   const a = document.createElement("a");
@@ -222,26 +222,26 @@ function downloadExcel() {
   }
 
   const formatted = data.map((d) => ({
-    Mitra: d.mitra,
-    Benua: d.benua,
-    Negara: d.negara,
-    "Jenis Mitra": d.jenisMitra,
-    Tingkat: d.tingkat,
-    Status: d.status,
-    "Link File": d.linkFile || "" // 🔥 DITAMBAHKAN
+    "Mitra": d.mitra || "",
+    "Negara": d.negara || "",
+    "Mitra Terkait": d.mitraTerkait || "",
+    "No Surat": d.noSurat || "",
+    "Jenis Dokumen": d.jenisDokumen || "",
+    "Jenis Mitra": d.jenisMitra || "",
+    "Link File": d.linkFile || ""
   }));
 
   const worksheet = XLSX.utils.json_to_sheet(formatted);
   
-  // 🔥 Opsional: Atur lebar kolom agar "Link File" tidak terlalu sempit
+  // 🔥 Atur lebar kolom agar rapi dan "Link File" tidak terlalu sempit
   const colWidths = [
-    { wch: 25 }, // Mitra
-    { wch: 15 }, // Benua
+    { wch: 30 }, // Mitra
     { wch: 15 }, // Negara
+    { wch: 30 }, // Mitra Terkait
+    { wch: 20 }, // No Surat
+    { wch: 25 }, // Jenis Dokumen
     { wch: 20 }, // Jenis Mitra
-    { wch: 15 }, // Tingkat
-    { wch: 15 }, // Status
-    { wch: 40 }  // Link File
+    { wch: 50 }  // Link File
   ];
   worksheet['!cols'] = colWidths;
 
@@ -259,30 +259,42 @@ async function downloadPDF() {
     return;
   }
 
-  // 🔥 Gunakan orientation 'landscape' (l) agar muat dengan tambahan 1 kolom
+  // 🔥 Gunakan orientation 'landscape' agar muat dengan 7 kolom
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ orientation: "landscape" });
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
 
   const tableData = data.map((d) => [
-    d.mitra,
-    d.benua,
-    d.negara,
-    d.jenisMitra,
-    d.tingkat,
-    d.status,
-    d.linkFile || "" // 🔥 DITAMBAHKAN
+    d.mitra || "",
+    d.negara || "",
+    d.mitraTerkait || "",
+    d.noSurat || "",
+    d.jenisDokumen || "",
+    d.jenisMitra || "",
+    d.linkFile || ""
   ]);
 
-  doc.text("Data Kerjasama", 14, 10);
+  doc.setFontSize(12);
+  doc.text("Data Kerjasama", 14, 15);
 
   doc.autoTable({
-    head: [["Mitra", "Benua", "Negara", "Jenis", "Tingkat", "Status", "Link File"]], // 🔥 DITAMBAHKAN
+    head: [["Mitra", "Negara", "Mitra Terkait", "No Surat", "Jenis Dokumen", "Jenis Mitra", "Link File"]],
     body: tableData,
     startY: 20,
-    styles: { fontSize: 8, cellPadding: 2 },
+    styles: { 
+      fontSize: 7, 
+      cellPadding: 2,
+      overflow: 'linebreak'
+    },
     columnStyles: {
-      6: { cellWidth: 60, overflow: 'linebreak' } // 🔥 Atur kolom Link File agar tidak terpotong
-    }
+      0: { cellWidth: 25 }, // Mitra
+      1: { cellWidth: 15 }, // Negara
+      2: { cellWidth: 25 }, // Mitra Terkait
+      3: { cellWidth: 20 }, // No Surat
+      4: { cellWidth: 25 }, // Jenis Dokumen
+      5: { cellWidth: 20 }, // Jenis Mitra
+      6: { cellWidth: 45, overflow: 'linebreak' } // Link File
+    },
+    margin: { top: 20, right: 10, bottom: 10, left: 10 }
   });
 
   doc.save("data-kerjasama.pdf");
