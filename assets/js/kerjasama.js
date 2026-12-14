@@ -65,7 +65,8 @@ function applyKerjasamaFilter() {
 }
 
 /* ===============================
-   GET FILTERED DATA (ADVANCED)
+   🔥 GET FILTERED DATA (DIPERBAIKI)
+   - Tambah filter Tahun & Tingkat
 =============================== */
 function getFilteredData() {
   const role = getRole();
@@ -77,42 +78,78 @@ function getFilteredData() {
   if (role !== "admin") {
     data = data.filter(item => 
       item.created_by === username || 
-      item.created_by === undefined // data lama tanpa creator
+      item.created_by === undefined
     );
   }
+  
   // 🔍 Global search
   const globalKeyword = SEARCH_KEY;
   
-  // 🔍 Filter per kolom (KECUALI jumlah)
+  // 🔍 Filter per kolom
   const filterMitra = document.getElementById("filter-mitra")?.value.toLowerCase() || "";
   const filterBenua = document.getElementById("filter-benua")?.value.toLowerCase() || "";
   const filterNegara = document.getElementById("filter-negara")?.value.toLowerCase() || "";
   const filterJenisMitra = document.getElementById("filter-jenis-mitra")?.value.toLowerCase() || "";
+  
+  // 🔥 BARU: Filter Tahun & Tingkat
+  const filterTahun = document.getElementById("filter-tahun")?.value || "";
+  const filterTingkat = document.getElementById("filter-tingkat")?.value || "";
 
-  return KERJASAMA.filter((item) => {
+  return data.filter((item) => {
     // Global search
     const matchGlobal = !globalKeyword || Object.values(item).some((val) =>
       String(val ?? "").toLowerCase().includes(globalKeyword)
     );
 
-    // Filter per kolom (data mentah)
+    // Filter per kolom
     const matchMitra = !filterMitra || (item.mitra ?? "").toLowerCase().includes(filterMitra);
     const matchBenua = !filterBenua || (item.benua ?? "").toLowerCase() === filterBenua;
     const matchNegara = !filterNegara || (item.negara ?? "").toLowerCase() === filterNegara;
     const matchJenisMitra = !filterJenisMitra || (item.jenisMitra ?? "").toLowerCase() === filterJenisMitra;
+    
+    // 🔥 BARU: Filter Tahun (case-insensitive + trim)
+    const matchTahun = !filterTahun || 
+      String(item.tahunMulai || "").trim() === filterTahun;
+    
+    // 🔥 BARU: Filter Tingkat (case-insensitive + trim)
+    const matchTingkat = !filterTingkat || 
+      String(item.tingkat || "").trim().toLowerCase() === filterTingkat.toLowerCase();
 
-    // ✅ Hanya filter yang sudah didefinisikan
-return matchGlobal && matchMitra && matchBenua && matchNegara && matchJenisMitra;
+    return matchGlobal && matchMitra && matchBenua && matchNegara && 
+           matchJenisMitra && matchTahun && matchTingkat;
   });
 }
 /* ===============================
-   POPULATE DROPDOWN FILTER DARI DATA
+   🔥 POPULATE DROPDOWN FILTER DARI DATA (DIPERBAIKI)
+   - Tambah populate Tahun & Tingkat
 =============================== */
 function populateKerjasamaFilters() {
   // 🔹 Ambil data unik untuk dropdown
   const benuaList = [...new Set(KERJASAMA.map(k => k.benua).filter(Boolean))].sort();
   const negaraList = [...new Set(KERJASAMA.map(k => k.negara).filter(Boolean))].sort();
   const jenisMitraList = [...new Set(KERJASAMA.map(k => k.jenisMitra).filter(Boolean))].sort();
+  
+  // 🔥 BARU: Ambil tahun unik dari tahunMulai
+  const tahunList = [...new Set(
+    KERJASAMA
+      .map(k => k.tahunMulai)
+      .filter(t => t && String(t).trim() !== "" && String(t).trim() !== "-")
+      .map(t => String(t).trim())
+  )].sort((a, b) => parseInt(b) - parseInt(a)); // Urut dari tahun terbaru
+  
+  // 🔥 BARU: Ambil tingkat unik
+  const tingkatList = [...new Set(
+    KERJASAMA
+      .map(k => k.tingkat)
+      .filter(t => t && String(t).trim() !== "" && String(t).trim() !== "-")
+      .map(t => String(t).trim())
+  )].sort((a, b) => {
+    const order = { "Lokal": 1, "Nasional": 2, "Internasional": 3 };
+    return (order[a] || 99) - (order[b] || 99);
+  });
+
+  console.log("📋 Tahun unik:", tahunList);
+  console.log("📋 Tingkat unik:", tingkatList);
 
   // 🔹 Helper: isi select dengan preserve selected value
   const fillSelect = (id, items, placeholder = "Pilih...") => {
@@ -133,27 +170,43 @@ function populateKerjasamaFilters() {
     });
   };
 
-  // 🔹 Isi dropdown
+  // 🔹 Isi dropdown yang sudah ada
   fillSelect("filter-benua", benuaList, "Semua Benua");
   fillSelect("filter-negara", negaraList, "Semua Negara");
   fillSelect("filter-jenis-mitra", jenisMitraList, "Semua Jenis");
+  
+  // 🔥 BARU: Isi dropdown Tahun & Tingkat
+  fillSelect("filter-tahun", tahunList, "Semua Tahun");
+  fillSelect("filter-tingkat", tingkatList, "Semua Tingkat");
 }
 
+/* ===============================
+   🔥 RESET FILTERS (DIPERBAIKI)
+   - Tambah reset Tahun & Tingkat
+=============================== */
 function resetKerjasamaFilters() {
   // Reset text search
+  document.getElementById('searchKerjasama').value = '';
   document.getElementById('filter-mitra').value = '';
   
-  // Reset number filter (single)
+  // Reset number filter
   document.getElementById('filter-jumlah').value = '';
   
-  // Reset dropdowns
-  ['benua', 'negara', 'jenis-mitra'].forEach(id => {
+  // Reset dropdowns (yang lama + yang baru)
+  ['benua', 'negara', 'jenis-mitra', 'tahun', 'tingkat'].forEach(id => {
     const el = document.getElementById(`filter-${id}`);
     if (el) el.value = '';
   });
   
   // Re-apply filter
   applyKerjasamaFilter();
+  
+  // Animasi feedback
+  const btn = event?.target?.closest?.('button');
+  if (btn) {
+    btn.classList.add('scale-95');
+    setTimeout(() => btn.classList.remove('scale-95'), 150);
+  }
 }
 /* ===============================
    GROUP BY MITRA
