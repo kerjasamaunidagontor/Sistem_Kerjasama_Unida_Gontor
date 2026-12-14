@@ -15,13 +15,34 @@
 
   <div class="flex flex-col sm:flex-row gap-2">
 
-    <input
-      id="searchKerjasama"
-      oninput="applyKerjasamaFilter()"
-      type="text"
-      placeholder="Cari semua data..."
-      class="input w-full sm:w-64"
-    />
+    <!-- SEARCH GLOBAL -->
+  <input
+    id="searchKerjasama"
+    oninput="applyKerjasamaFilter()"
+    type="text"
+    placeholder="Cari semua data..."
+    class="input w-full sm:w-64"
+  />
+    <!-- 🔥 FILTER DROPDOWN TAHUN -->
+  <select
+    id="filter-tahun"
+    onchange="applyKerjasamaFilter()"
+    class="border rounded-lg px-3 py-2 text-xs sm:text-sm w-full sm:w-40 focus:ring-2 focus:ring-purple-500 focus:outline-none bg-white"
+  >
+    <option value="">Semua Tahun</option>
+    <!-- Diisi otomatis oleh JS -->
+  </select>
+    <!-- 🔥 FILTER DROPDOWN TINGKAT -->
+  <select
+    id="filter-tingkat"
+    onchange="applyKerjasamaFilter()"
+    class="border rounded-lg px-3 py-2 text-xs sm:text-sm w-full sm:w-44 focus:ring-2 focus:ring-purple-500 focus:outline-none bg-white"
+  >
+    <option value="">Semua Tingkat</option>
+    <option value="Lokal">Lokal</option>
+    <option value="Nasional">Nasional</option>
+    <option value="Internasional">Internasional</option>
+  </select>
 
     <div class="flex flex-wrap gap-2">
       <button onclick="downloadCSV()"
