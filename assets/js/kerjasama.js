@@ -88,7 +88,7 @@ window.applyKerjasamaFilter = function () {
 /* ===============================
    APPLY FILTER (GLOBAL + PER KOLOM)
 =============================== */
-function getFilteredData() {
+function getFilteredKerjasama() {
   const role = (typeof getRole === "function") ? getRole() : "admin";
   const username = localStorage.getItem("username");
 
@@ -263,7 +263,7 @@ function groupKerjasamaByMitra(data) {
    DOWNLOAD FILE
 =============================== */
 function downloadCSV() {
-  const data = getFilteredData();
+  const data = getFilteredKerjasama();
 
   if (!data.length) {
     alert("Tidak ada data untuk didownload");
@@ -307,7 +307,7 @@ function downloadCSV() {
 }
 
 function downloadExcel() {
-  const data = getFilteredData();
+  const data = getFilteredKerjasama();
 
   if (!data.length) {
     alert("Tidak ada data untuk didownload");
@@ -345,7 +345,7 @@ function downloadExcel() {
 }
 
 async function downloadPDF() {
-  const data = getFilteredData();
+  const data = getFilteredKerjasama();
 
   if (!data.length) {
     alert("Tidak ada data untuk didownload");
@@ -400,7 +400,7 @@ function renderKerjasamaTable() {
   if (!tbody) return;
 
   const role = (typeof getRole === "function") ? getRole() : "admin";
-  const filtered = getFilteredData();
+  const filtered = getFilteredKerjasama();
 
   if (filtered.length === 0) {
     tbody.innerHTML = `
