@@ -36,67 +36,63 @@ async function loadKerjasamaFromSheet() {
     if (!res.ok) throw new Error("HTTP " + res.status);
 
     const json = await res.json();
-    KERJASAMA = Array.isArray(json) ? json : json.data || [];
+    window.KERJASAMA = Array.isArray(json) ? json : json.data || [];
 
-    console.log("KERJASAMA from sheet:", KERJASAMA);
+    console.log("KERJASAMA from sheet:", window.KERJASAMA);
 
-    // 🔥 1. POPULATE FILTER DULU
+    // 1. Isi pilihan dropdown dari data
     populateKerjasamaFilters();
 
-    // 🔥 2. BIND EVENT LISTENER FILTER (PASTIKAN BARIS INI AKTIF / TIDAK DIKOMENTARI)
+    // 2. Pastikan event listener filter aktif (event delegation)
     bindFilterDropdowns();
 
-    // 🔥 3. Render tabel utama
+    // 3. Render tabel utama
     renderKerjasamaTable();
 
-    // 🔥 3. Render chart HANYA jika fungsinya ada (halaman analitik)
-    // ✅ SESUDAH — hanya render chart jika canvas-nya BENAR-BENAR ada di halaman
-if (typeof renderChartStatus === "function" && document.getElementById("chartStatusDokumen")) {
-  try { renderChartStatus(); } catch (e) { console.warn("Chart status skip:", e); }
-}
-if (typeof renderChartSebaran === "function" && document.getElementById("chartSebaranDokumen")) {
-  try { renderChartSebaran(); } catch (e) { console.warn("Chart sebaran skip:", e); }
-}
-if (typeof renderKalenderKerjasama === "function" && document.getElementById("kalenderKerjasama")) {
-  try { renderKalenderKerjasama(); } catch (e) { console.warn("Kalender skip:", e); }
-}
+    // 4. Render chart jika elemennya ada di halaman
+    if (typeof renderChartStatus === "function" && document.getElementById("chartStatusDokumen")) {
+      try { renderChartStatus(); } catch (e) { console.warn("Chart status skip:", e); }
+    }
+    if (typeof renderChartSebaran === "function" && document.getElementById("chartSebaranDokumen")) {
+      try { renderChartSebaran(); } catch (e) { console.warn("Chart sebaran skip:", e); }
+    }
+    if (typeof renderKalenderKerjasama === "function" && document.getElementById("kalenderKerjasama")) {
+      try { renderKalenderKerjasama(); } catch (e) { console.warn("Kalender skip:", e); }
+    }
   } catch (err) {
     console.error("loadKerjasamaFromSheet error:", err);
-    KERJASAMA = [];
+    window.KERJASAMA = [];
     renderKerjasamaTable();
   } finally {
     hideLoading();
   }
 }
+
 /* ===============================
    CONFIG SEARCH & PAGINATION
 =============================== */
 let CURRENT_PAGE = 1;
 const PER_PAGE = 50;
 let SEARCH_KEY = "";
-
+let FILTER_DELEGATION_BOUND = false;
 
 /* ===============================
    APPLY FILTER (GLOBAL + PER KOLOM)
 =============================== */
 function applyKerjasamaFilter() {
-  // Update global search
-  SEARCH_KEY = document.getElementById("searchKerjasama")?.value.toLowerCase() || "";
-  
-  // Reset ke halaman 1 saat filter berubah
+  SEARCH_KEY = (document.getElementById("searchKerjasama")?.value || "").toLowerCase().trim();
   CURRENT_PAGE = 1;
   renderKerjasamaTable();
 }
 
 /* ===============================
-   🔥 GET FILTERED DATA (DIPERBAIKI)
-   - Tambah filter Tahun & Tingkat
+   GET FILTERED DATA
 =============================== */
 function getFilteredData() {
-  const role = (typeof getRole === "function") ? getRole() : "admin"; // 🔥 GUARD
+  const role = (typeof getRole === "function") ? getRole() : "admin";
   const username = localStorage.getItem("username");
 
-  let data = KERJASAMA;
+  let data = Array.isArray(window.KERJASAMA) ? window.KERJASAMA : [];
 
   if (role !== "admin") {
     data = data.filter(item =>
@@ -105,59 +101,52 @@ function getFilteredData() {
     );
   }
 
-  const globalKeyword = SEARCH_KEY;
-
-  const filterMitra     = (document.getElementById("filter-mitra")?.value || "").toLowerCase().trim();
-  const filterBenua     = (document.getElementById("filter-benua")?.value || "").toLowerCase().trim();
-  const filterNegara    = (document.getElementById("filter-negara")?.value || "").toLowerCase().trim();
-  const filterJenisMitra= (document.getElementById("filter-jenis-mitra")?.value || "").toLowerCase().trim();
-  const filterTahun     = (document.getElementById("filter-tahun")?.value || "").trim();
-  const filterTingkat   = (document.getElementById("filter-tingkat")?.value || "").trim();
+  const globalKeyword    = SEARCH_KEY;
+  const filterMitra      = (document.getElementById("filter-mitra")?.value || "").toLowerCase().trim();
+  const filterBenua      = (document.getElementById("filter-benua")?.value || "").toLowerCase().trim();
+  const filterNegara     = (document.getElementById("filter-negara")?.value || "").toLowerCase().trim();
+  const filterJenisMitra = (document.getElementById("filter-jenis-mitra")?.value || "").toLowerCase().trim();
+  const filterTahun      = (document.getElementById("filter-tahun")?.value || "").trim();
+  const filterTingkat    = (document.getElementById("filter-tingkat")?.value || "").toLowerCase().trim();
 
   return data.filter((item) => {
     const matchGlobal = !globalKeyword || Object.values(item).some((val) =>
       String(val ?? "").toLowerCase().includes(globalKeyword)
     );
 
-    const matchMitra = !filterMitra || String(item.mitra ?? "").toLowerCase().includes(filterMitra);
-    const matchBenua = !filterBenua || String(item.benua ?? "").trim().toLowerCase() === filterBenua;
-    const matchNegara = !filterNegara || String(item.negara ?? "").trim().toLowerCase() === filterNegara;
+    const matchMitra      = !filterMitra || String(item.mitra ?? "").toLowerCase().includes(filterMitra);
+    const matchBenua      = !filterBenua || String(item.benua ?? "").trim().toLowerCase() === filterBenua;
+    const matchNegara     = !filterNegara || String(item.negara ?? "").trim().toLowerCase() === filterNegara;
     const matchJenisMitra = !filterJenisMitra || String(item.jenisMitra ?? "").trim().toLowerCase() === filterJenisMitra;
-
-    // 🔥 FIX: pakai getItemTahun (fallback ke tglMulai)
-    const matchTahun = !filterTahun || getItemTahun(item) === filterTahun;
-
-    const matchTingkat = !filterTingkat || String(item.tingkat ?? "").trim().toLowerCase() === filterTingkat.toLowerCase();
+    const matchTahun      = !filterTahun || getItemTahun(item) === filterTahun;
+    const matchTingkat    = !filterTingkat || String(item.tingkat ?? "").trim().toLowerCase() === filterTingkat;
 
     return matchGlobal && matchMitra && matchBenua && matchNegara &&
            matchJenisMitra && matchTahun && matchTingkat;
   });
 }
 /* ===============================
-   🔥 POPULATE DROPDOWN FILTER DARI DATA (DIPERBAIKI)
-   - Tambah populate Tahun & Tingkat
+   POPULATE DROPDOWN FILTER DARI DATA
 =============================== */
 function populateKerjasamaFilters() {
-  const benuaList = [...new Set(KERJASAMA.map(k => String(k.benua || "").trim()).filter(Boolean))].sort();
-  const negaraList = [...new Set(KERJASAMA.map(k => String(k.negara || "").trim()).filter(Boolean))].sort();
-  const jenisMitraList = [...new Set(KERJASAMA.map(k => String(k.jenisMitra || "").trim()).filter(Boolean))].sort();
+  const source = Array.isArray(window.KERJASAMA) ? window.KERJASAMA : [];
 
-  // 🔥 Tahun: pakai getItemTahun (bukan hanya k.tahunMulai)
+  const benuaList = [...new Set(source.map(k => String(k.benua || "").trim()).filter(Boolean))].sort();
+  const negaraList = [...new Set(source.map(k => String(k.negara || "").trim()).filter(Boolean))].sort();
+  const jenisMitraList = [...new Set(source.map(k => String(k.jenisMitra || "").trim()).filter(Boolean))].sort();
+
   const tahunList = [...new Set(
-    KERJASAMA.map(k => getItemTahun(k)).filter(Boolean)
-  )].sort((a, b) => parseInt(b) - parseInt(a));
+    source.map(k => getItemTahun(k)).filter(Boolean)
+  )].sort((a, b) => parseInt(b, 10) - parseInt(a, 10));
 
-  // 🔥 Tingkat: merge hardcoded + data unik (biar tetap ada walau data kosong)
   const tingkatFromData = [...new Set(
-    KERJASAMA.map(k => String(k.tingkat || "").trim()).filter(t => t && t !== "-")
+    source.map(k => String(k.tingkat || "").trim()).filter(t => t && t !== "-")
   )];
   const tingkatBase = ["Lokal", "Nasional", "Internasional"];
   const tingkatList = [...new Set([...tingkatBase, ...tingkatFromData])].sort((a, b) => {
     const order = { "Lokal": 1, "Nasional": 2, "Internasional": 3 };
     return (order[a] || 99) - (order[b] || 99);
   });
-
-  console.log("📋 Tahun unik:", tahunList, "| Tingkat:", tingkatList);
 
   const fillSelect = (id, items, placeholder = "Pilih...") => {
     const select = document.getElementById(id);
@@ -186,13 +175,19 @@ function populateKerjasamaFilters() {
 }
 
 /* ===============================
-   🔥 RESET FILTERS (DIPERBAIKI)
-   - Tambah reset Tahun & Tingkat
+   RESET FILTERS
 =============================== */
 function resetKerjasamaFilters(event) {
-  const ids = ["searchKerjasama", "filter-mitra", "filter-jumlah", 
-               "filter-benua", "filter-negara", "filter-jenis-mitra", 
-               "filter-tahun", "filter-tingkat"];
+  const ids = [
+    "searchKerjasama",
+    "filter-mitra",
+    "filter-jumlah",
+    "filter-benua",
+    "filter-negara",
+    "filter-jenis-mitra",
+    "filter-tahun",
+    "filter-tingkat"
+  ];
   ids.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = "";
@@ -209,15 +204,15 @@ function resetKerjasamaFilters(event) {
   }
 }
 /* ===============================
-   🔥 BIND FILTER DROPDOWNS & SEARCH (DIPERBAIKI & ROBUST)
-   - Menambahkan event listener secara eksplisit via JS
-   - Tidak lagi bergantung pada inline HTML attribute yang rentan gagal
+   BIND FILTER (EVENT DELEGATION)
+   - Aman untuk halaman dinamis / SPA
+   - Tidak ada duplikasi listener
 =============================== */
 function bindFilterDropdowns() {
-  const filterIds = [
-    "searchKerjasama",
-    "filter-mitra",
-    "filter-jumlah",
+  if (FILTER_DELEGATION_BOUND) return;
+
+  const textFilterIds = ["searchKerjasama", "filter-mitra", "filter-jumlah"];
+  const selectFilterIds = [
     "filter-benua",
     "filter-negara",
     "filter-jenis-mitra",
@@ -225,22 +220,22 @@ function bindFilterDropdowns() {
     "filter-tingkat"
   ];
 
-  filterIds.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      // 1. Bersihkan listener lama untuk mencegah duplikasi jika fungsi dipanggil berulang
-      el.removeEventListener("input", applyKerjasamaFilter);
-      el.removeEventListener("change", applyKerjasamaFilter);
-      el.removeEventListener("keyup", applyKerjasamaFilter);
-
-      // 2. Pasang listener baru (input untuk teks real-time, change untuk dropdown)
-      el.addEventListener("input", applyKerjasamaFilter);
-      el.addEventListener("change", applyKerjasamaFilter);
-      el.addEventListener("keyup", applyKerjasamaFilter);
+  // Real-time saat mengetik
+  document.addEventListener("input", (e) => {
+    if (e.target && textFilterIds.includes(e.target.id)) {
+      applyKerjasamaFilter();
     }
   });
-  
-  console.log("✅ Event listener filter berhasil dipasang secara eksplisit pada:", filterIds.filter(id => document.getElementById(id)));
+
+  // Saat memilih dropdown atau klik panah naik/turun pada input number
+  document.addEventListener("change", (e) => {
+    if (e.target && (selectFilterIds.includes(e.target.id) || e.target.id === "filter-jumlah")) {
+      applyKerjasamaFilter();
+    }
+  });
+
+  FILTER_DELEGATION_BOUND = true;
+  console.log("✅ Filter event delegation aktif");
 }
 /* ===============================
    GROUP BY MITRA
@@ -393,7 +388,6 @@ function renderKerjasamaTable() {
   const tbody = document.getElementById("kerjasama-body");
   if (!tbody) return;
 
-  // 🔥 GUARD: ambil role sekali saja di awal
   const role = (typeof getRole === "function") ? getRole() : "admin";
   const filtered = getFilteredData();
 
@@ -410,20 +404,20 @@ function renderKerjasamaTable() {
 
   // ===============================
   // GROUP BY MITRA
-  // ===============================
+  // GROUP BY MITRA
   const grouped = groupKerjasamaByMitra(filtered);
 
-  // 🔥 FILTER JUMLAH IMPLEMENTASI (SETELAH GROUPING!)
-  const filterJumlah = document.getElementById("filter-jumlah")?.value || "";
-
-  if (filterJumlah) {
-    const targetJumlah = parseInt(filterJumlah);
-
-    Object.keys(grouped).forEach(mitra => {
-      if (grouped[mitra].length !== targetJumlah) {
-        delete grouped[mitra];
-      }
-    });
+  // FILTER JUMLAH IMPLEMENTASI (SETELAH GROUPING)
+  const filterJumlahRaw = (document.getElementById("filter-jumlah")?.value || "").trim();
+  if (filterJumlahRaw !== "") {
+    const targetJumlah = parseInt(filterJumlahRaw, 10);
+    if (!isNaN(targetJumlah)) {
+      Object.keys(grouped).forEach(mitra => {
+        if (grouped[mitra].length !== targetJumlah) {
+          delete grouped[mitra];
+        }
+      });
+    }
   }
 
   const mitraList = Object.keys(grouped);
@@ -439,19 +433,11 @@ function renderKerjasamaTable() {
     return;
   }
 
-  // ===============================
   // PAGINATION (PER MITRA)
-  // ===============================
   const total = mitraList.length;
   const start = (CURRENT_PAGE - 1) * PER_PAGE;
   const pageMitra = mitraList.slice(start, start + PER_PAGE);
 
-  // ❌ HAPUS BARIS INI (duplikat):
-  // const role = getRole(); // admin | user
-
-  // ===============================
-  // RENDER TABLE
-  // ===============================
   let html = "";
 
   pageMitra.forEach((mitra) => {
@@ -481,35 +467,24 @@ function renderKerjasamaTable() {
     for (let i = 0; i < items.length; i++) {
       const d = items[i];
       html += `
-  <tr class="border-b bg-gray-50 mitra-detail hidden"
-      data-mitra="${safeMitra}">
-    <td class="p-3 pl-6 text-sm">* ${d.mitraTerkait || "-"}</td>
-    <td class="p-3 text-sm">${d.noSurat || "-"}</td>
-    <td class="p-3 text-sm">${d.jenisDokumen || "-"}</td>
-    <td class="p-3 text-sm">${d.tingkat || "-"}</td>
-    <td class="p-3 text-sm">${d.status || "-"}</td>
-    <td class="p-3 text-sm">
-      ${d.tahunMulai || "-"} – ${d.tahunBerakhir || "-"}
-      <div class="flex gap-2 mt-1">
-        <button
-          onclick="openDetailKerjasama(${d.row})"
-          class="w-7 h-7 bg-indigo-100 text-indigo-600 rounded-lg"
-        >🔍</button>
-        <button
-          onclick="openFile(${d.row})"
-          class="w-7 h-7 bg-green-100 text-green-600 rounded-lg"
-        >📎</button>
-
-        ${role === "admin" ? `
-          <button
-            onclick="deleteKerjasama(${d.row})"
-            class="w-7 h-7 bg-red-100 text-red-600 rounded-lg"
-          >🗑️</button>
-        ` : ''}
-      </div>
-    </td>
-  </tr>
-`;
+        <tr class="border-b bg-gray-50 mitra-detail hidden" data-mitra="${safeMitra}">
+          <td class="p-3 pl-6 text-sm">* ${d.mitraTerkait || "-"}</td>
+          <td class="p-3 text-sm">${d.noSurat || "-"}</td>
+          <td class="p-3 text-sm">${d.jenisDokumen || "-"}</td>
+          <td class="p-3 text-sm">${d.tingkat || "-"}</td>
+          <td class="p-3 text-sm">${d.status || "-"}</td>
+          <td class="p-3 text-sm">
+            ${d.tahunMulai || "-"} – ${d.tahunBerakhir || "-"}
+            <div class="flex gap-2 mt-1">
+              <button onclick="openDetailKerjasama(${d.row})" class="w-7 h-7 bg-indigo-100 text-indigo-600 rounded-lg">🔍</button>
+              <button onclick="openFile(${d.row})" class="w-7 h-7 bg-green-100 text-green-600 rounded-lg">📎</button>
+              ${role === "admin" ? `
+                <button onclick="deleteKerjasama(${d.row})" class="w-7 h-7 bg-red-100 text-red-600 rounded-lg">🗑️</button>
+              ` : ''}
+            </div>
+          </td>
+        </tr>
+      `;
     }
   });
 
@@ -517,6 +492,8 @@ function renderKerjasamaTable() {
   bindToggleButtons();
   renderPagination(total);
 }
+// Panggil langsung saat file dimuat agar listener siap sedia
+bindFilterDropdowns();
 
 function bindToggleButtons() {
   document.querySelectorAll(".btn-toggle").forEach((btn) => {
