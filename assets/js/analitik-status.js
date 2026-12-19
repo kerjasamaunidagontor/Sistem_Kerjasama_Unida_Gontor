@@ -7,6 +7,46 @@ let chartSebaran;
 let kalenderKerjasama;
 let tooltipEl;
 let currentStatusFilter = "all"; // all | Aktif | Tidak Aktif
+let currentTahunFilter = "all"; // 🔥 BARU: State Filter Tahun
+
+/* ===============================
+   HELPER: AMBIL TAHUN DARI DATA
+================================ */
+function getTahun(d) {
+  if (d.tahun) return String(d.tahun);
+  if (d.tglMulai) return new Date(d.tglMulai).getFullYear().toString();
+  if (d.tglBerakhir) return new Date(d.tglBerakhir).getFullYear().toString();
+  return "Tidak Diketahui";
+}
+
+/* ===============================
+   POPULATE DROPDOWN FILTER TAHUN
+================================ */
+function populateTahunFilter() {
+  const select = document.getElementById("filterTahun");
+  if (!select) return;
+  
+  const tahunSet = new Set();
+  (window.KERJASAMA || []).forEach(d => {
+    tahunSet.add(getTahun(d));
+  });
+  
+  // Urutkan tahun descending (terbaru dulu), "Tidak Diketahui" di paling bawah
+  const tahunList = Array.from(tahunSet).sort((a, b) => {
+    if (a === "Tidak Diketahui") return 1;
+    if (b === "Tidak Diketahui") return -1;
+    return b - a; 
+  });
+  
+  select.innerHTML = '<option value="all">Semua Tahun</option>';
+  
+  tahunList.forEach(tahun => {
+    const option = document.createElement("option");
+    option.value = tahun;
+    option.textContent = tahun;
+    select.appendChild(option);
+  });
+}
 
 /* ===============================
    FILTER STATUS (GLOBAL)
@@ -330,10 +370,36 @@ function getStatusDokumen(d) {
   return "Tidak Aktif";
 }
 
-function filterKerjasamaByStatus(status) {
-  if (status === "all") return window.KERJASAMA || [];
+/* ===============================
+   FILTER GABUNGAN (STATUS & TAHUN)
+================================ */
+function setTahunFilter(tahun) {
+  currentTahunFilter = tahun;
+  renderChartSebaran();
+  hideDetailSebaran(); // Sembunyikan detail saat filter berubah agar tidak misleading
+}
 
-  return (window.KERJASAMA || []).filter((d) => getStatusDokumen(d) === status);
+function setStatusFilter(status) {
+  currentStatusFilter = status;
+  renderChartSebaran();
+  hideDetailSebaran(); // Sembunyikan detail saat filter berubah
+
+  document.querySelectorAll("[data-status-filter]").forEach((btn) => {
+    btn.classList.remove("ring-2", "ring-offset-2");
+  });
+
+  const activeBtn = document.querySelector(`[data-status-filter="${status}"]`);
+  if (activeBtn) {
+    activeBtn.classList.add("ring-2", "ring-offset-2");
+  }
+}
+
+function getFilteredData() {
+  return (window.KERJASAMA || []).filter((d) => {
+    const matchStatus = currentStatusFilter === "all" || getStatusDokumen(d) === currentStatusFilter;
+    const matchTahun = currentTahunFilter === "all" || getTahun(d) === currentTahunFilter;
+    return matchStatus && matchTahun;
+  });
 }
 
 function hitungSebaranDokumen(data = []) {
@@ -377,7 +443,7 @@ function hitungSebaranDokumen(data = []) {
 ================================ */
 function renderChartSebaran() {
   console.log("🔥 RENDER CHART SEBARAN DIPANGGIL");
-  console.log("FILTER:", currentStatusFilter);
+  console.log("FILTER STATUS:", currentStatusFilter, "| FILTER TAHUN:", currentTahunFilter);
   
   const canvas = document.getElementById("chartSebaranDokumen");
   if (!canvas) {
@@ -388,7 +454,7 @@ function renderChartSebaran() {
   const ctx = canvas.getContext("2d");
   if (chartSebaran) chartSebaran.destroy();
 
-  const filteredData = filterKerjasamaByStatus(currentStatusFilter);
+  const filteredData = getFilteredData(); // 🔥 GUNAKAN FUNGSI FILTER BARU
   const hasil = hitungSebaranDokumen(filteredData);
 
   const { jenisList, tingkatList, data } = hasil;
@@ -555,18 +621,14 @@ function downloadChartSebaran() {
   btn.innerHTML = `<span class="hidden sm:inline">Memproses...</span>`;
 
   try {
-    // Generate PNG dari canvas
     const imageURL = canvas.toDataURL("image/png");
     
-    // Buat nama file dinamis berdasarkan filter
-    const statusLabel = currentStatusFilter === "all" 
-      ? "SemuaStatus" 
-      : currentStatusFilter.replace(/\s+/g, "_");
+    const statusLabel = currentStatusFilter === "all" ? "SemuaStatus" : currentStatusFilter.replace(/\s+/g, "_");
+    const tahunLabel = currentTahunFilter === "all" ? "SemuaTahun" : currentTahunFilter; // 🔥 Label tahun
+    const timestamp = new Date().toISOString().slice(0, 10);
     
-    const timestamp = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
-    const filename = `Sebaran_Dokumen_${statusLabel}_${timestamp}`;
+    const filename = `Sebaran_Dokumen_${statusLabel}_${tahunLabel}_${timestamp}`; // 🔥 Nama file diperbarui
     
-    // Trigger download
     const link = document.createElement("a");
     link.href = imageURL;
     link.download = `${filename}.png`;
@@ -574,7 +636,6 @@ function downloadChartSebaran() {
     link.click();
     document.body.removeChild(link);
     
-    // Feedback visual (opsional)
     showDownloadToast("✅ Bagan berhasil diunduh!");
     
   } catch (error) {
@@ -636,39 +697,30 @@ function initDownloadSebaran() {
    TABEL DETAIL SEBARAN (INTERAKTIF)
 ================================ */
 function showDetailSebaran(jenis, tingkat) {
-  console.log(" showDetailSebaran dipanggil untuk:", jenis, tingkat);
-  
   const container = document.getElementById("detailSebaranContainer");
   const tbody = document.getElementById("detailSebaranBody");
   const title = document.getElementById("detailSebaranTitle");
 
-  if (!container) {
-    console.error("❌ Element detailSebaranContainer tidak ditemukan!");
-    return;
-  }
-  
-  if (!tbody) {
-    console.error("❌ Element detailSebaranBody tidak ditemukan!");
-    return;
-  }
+  if (!container || !tbody) return;
 
-  console.log("✅ Container ditemukan, memfilter data...");
-
-  // Update judul tabel
   const statusText = currentStatusFilter === "all" ? "Semua Status" : currentStatusFilter;
-  title.innerHTML = `📋 Detail: <span class="font-bold text-gray-800">${jenis}</span> - <span class="font-bold text-gray-800">${tingkat}</span> <span class="text-gray-500 text-xs font-normal">(${statusText})</span>`;
+  const tahunText = currentTahunFilter === "all" ? "Semua Tahun" : currentTahunFilter;
+  
+  // 🔥 Update judul untuk menampilkan filter tahun yang aktif
+  title.innerHTML = `📋 Detail: <span class="font-bold text-gray-800">${jenis}</span> - <span class="font-bold text-gray-800">${tingkat}</span> <span class="text-gray-500 text-xs font-normal">(${statusText}, ${tahunText})</span>`;
 
-  // Filter data
   const filteredData = (window.KERJASAMA || []).filter(d => {
     const docJenis = (d.jenisDokumen || "").toUpperCase();
     const docTingkat = d.tingkat;
     const docStatus = getStatusDokumen(d);
+    const docTahun = getTahun(d); // 🔥 Ambil tahun dokumen
 
     const matchJenis = docJenis.includes(jenis.toUpperCase());
     const matchTingkat = docTingkat === tingkat;
     const matchStatus = currentStatusFilter === "all" || docStatus === currentStatusFilter;
+    const matchTahun = currentTahunFilter === "all" || docTahun === currentTahunFilter; // 🔥 Cek kecocokan tahun
 
-    return matchJenis && matchTingkat && matchStatus;
+    return matchJenis && matchTingkat && matchStatus && matchTahun;
   });
 
   console.log(`📊 Ditemukan ${filteredData.length} data`);
@@ -732,31 +784,31 @@ function hideDetailSebaran() {
    ENTRY POINT ANALITIK STATUS
 ================================ */
 function initAnalitikStatus() {
-  // 🔄 RESET STATE FILTER
   currentStatusFilter = "all";
+  currentTahunFilter = "all"; // 🔥 Reset filter tahun
 
-  // 🔘 RESET TAMPILAN TOMBOL FILTER
   document.querySelectorAll("[data-status-filter]").forEach((btn) => {
     btn.classList.remove("ring-2", "ring-offset-2");
   });
 
   const defaultBtn = document.querySelector('[data-status-filter="all"]');
-  if (defaultBtn) {
-    defaultBtn.classList.add("ring-2", "ring-offset-2");
-  }
+  if (defaultBtn) defaultBtn.classList.add("ring-2", "ring-offset-2");
+  
+  const defaultTahun = document.getElementById("filterTahun");
+  if (defaultTahun) defaultTahun.value = "all"; // 🔥 Reset dropdown tahun
 
-  // 📦 LOAD DATA JIKA BELUM ADA
   if (!Array.isArray(window.KERJASAMA) || window.KERJASAMA.length === 0) {
     loadKerjasamaFromSheet().then(() => {
+      populateTahunFilter(); // 🔥 Isi dropdown tahun setelah data siap
       renderAllAnalitikStatus();
-      initDownloadSebaran(); // 🔥 Init download setelah data siap
+      initDownloadSebaran();
     });
   } else {
+    populateTahunFilter(); // 🔥 Isi dropdown tahun
     renderAllAnalitikStatus();
-    initDownloadSebaran(); // 🔥 Init download
+    initDownloadSebaran();
   }
 }
-
 /* ===============================
    RENDER SEMUA KOMPONEN
 ================================ */
