@@ -351,7 +351,8 @@ function renderKerjasamaTable() {
   const tbody = document.getElementById("kerjasama-body");
   if (!tbody) return;
 
-  const role = (typeof getRole === "function") ? getRole() : "admin"; // 🔥 GUARD
+  // 🔥 GUARD: ambil role sekali saja di awal
+  const role = (typeof getRole === "function") ? getRole() : "admin";
   const filtered = getFilteredData();
 
   if (filtered.length === 0) {
@@ -369,26 +370,22 @@ function renderKerjasamaTable() {
   // GROUP BY MITRA
   // ===============================
   const grouped = groupKerjasamaByMitra(filtered);
-  
+
   // 🔥 FILTER JUMLAH IMPLEMENTASI (SETELAH GROUPING!)
   const filterJumlah = document.getElementById("filter-jumlah")?.value || "";
-  
+
   if (filterJumlah) {
     const targetJumlah = parseInt(filterJumlah);
-    
-    // Filter grouped data berdasarkan jumlah
+
     Object.keys(grouped).forEach(mitra => {
       if (grouped[mitra].length !== targetJumlah) {
-        delete grouped[mitra]; // Hapus mitra yang jumlahnya tidak match
+        delete grouped[mitra];
       }
     });
   }
-  
+
   const mitraList = Object.keys(grouped);
 
-  // ===============================
-  // CHECK IF EMPTY AFTER JUMLAH FILTER
-  // ===============================
   if (mitraList.length === 0) {
     tbody.innerHTML = `
       <tr>
@@ -406,8 +403,9 @@ function renderKerjasamaTable() {
   const total = mitraList.length;
   const start = (CURRENT_PAGE - 1) * PER_PAGE;
   const pageMitra = mitraList.slice(start, start + PER_PAGE);
-  // 🔥 TAMBAHKAN DI ATAS FUNGSI
-  const role = getRole(); // admin | user
+
+  // ❌ HAPUS BARIS INI (duplikat):
+  // const role = getRole(); // admin | user
 
   // ===============================
   // RENDER TABLE
@@ -418,9 +416,8 @@ function renderKerjasamaTable() {
     const items = grouped[mitra];
     const first = items[0];
     const safeMitra = mitra.replace(/"/g, "&quot;");
-    const jumlahImplementasi = items.length; // 🔥 Hitung dari grouped data
+    const jumlahImplementasi = items.length;
 
-    // 🔹 BARIS RINGKASAN MITRA
     html += `
       <tr class="bg-purple-50 font-semibold">
         <td class="p-3">${mitra}</td>
@@ -439,7 +436,6 @@ function renderKerjasamaTable() {
       </tr>
     `;
 
-    // 🔹 BARIS DETAIL (HIDDEN DEFAULT)
     for (let i = 0; i < items.length; i++) {
       const d = items[i];
       html += `
@@ -461,8 +457,7 @@ function renderKerjasamaTable() {
           onclick="openFile(${d.row})"
           class="w-7 h-7 bg-green-100 text-green-600 rounded-lg"
         >📎</button>
-        
-        <!-- 🔥 HANYA TAMPILKAN UNTUK ADMIN -->
+
         ${role === "admin" ? `
           <button
             onclick="deleteKerjasama(${d.row})"
