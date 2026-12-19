@@ -44,7 +44,7 @@ async function loadKerjasamaFromSheet() {
     populateKerjasamaFilters();
 
     // 🔥 2. BIND EVENT LISTENER FILTER (TAMBAHKAN INI)
-    // bindFilterDropdowns();
+    bindFilterDropdowns();
 
     // 🔥 2. Render tabel utama
     renderKerjasamaTable();
@@ -209,16 +209,40 @@ function resetKerjasamaFilters(event) {
   }
 }
 /* ===============================
-   🔥 BIND FILTER DROPDOWNS & SEARCH
-   - Tambahkan ini agar dropdown & search memicu re-render
+   🔥 BIND FILTER DROPDOWNS & SEARCH (DIPERBAIKI)
+   - Menambahkan event listener secara eksplisit agar filter pasti berfungsi
+   - Tidak lagi bergantung 100% pada inline HTML attribute yang rentan typo
 =============================== */
 function bindFilterDropdowns() {
-  // ✅ TIDAK PERLU APA-APA
-  // Semua handler sudah terpasang via inline attribute di HTML:
-  // - oninput="applyKerjasamaFilter()"
-  // - onkeyup="applyKerjasamaFilter()"  
-  // - onchange="applyKerjasamaFilter()"
-  console.log("✅ Filter handlers sudah terpasang via HTML inline attributes");
+  const filterIds = [
+    "searchKerjasama",
+    "filter-mitra",
+    "filter-jumlah",
+    "filter-benua",
+    "filter-negara",
+    "filter-jenis-mitra",
+    "filter-tahun",
+    "filter-tingkat"
+  ];
+
+  filterIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      // Hapus listener lama untuk menghindari duplikasi event jika fungsi dipanggil berulang
+      el.removeEventListener("input", applyKerjasamaFilter);
+      el.removeEventListener("change", applyKerjasamaFilter);
+      el.removeEventListener("keyup", applyKerjasamaFilter);
+
+      // Pasang listener baru
+      el.addEventListener("input", applyKerjasamaFilter);
+      el.addEventListener("change", applyKerjasamaFilter);
+      el.addEventListener("keyup", applyKerjasamaFilter);
+    }
+  });
+  
+  // Debug: Cek elemen mana yang berhasil dipasang
+  const activeFilters = filterIds.filter(id => document.getElementById(id));
+  console.log("✅ Event listener filter berhasil dipasang pada:", activeFilters);
 }
 /* ===============================
    GROUP BY MITRA
