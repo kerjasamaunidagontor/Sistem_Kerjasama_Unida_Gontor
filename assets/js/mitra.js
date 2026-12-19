@@ -12,6 +12,65 @@ let MITRA_GROUPED = [];
 let MITRA_FILTERED = [];
 
 /* ===============================
+   🔥 HELPER: AMBIL TAHUN
+================================ */
+function getTahunFromKegiatan(k) {
+  if (k.tahun) return String(k.tahun);
+  if (k.tanggal) {
+    const d = new Date(k.tanggal);
+    if (!isNaN(d.getTime())) return d.getFullYear().toString();
+  }
+  return null;
+}
+
+function getTahunFromMitra(m) {
+  // Ambil tahun dari kegiatan pertama yang punya tanggal valid
+  for (const k of (m.kegiatan || [])) {
+    const t = getTahunFromKegiatan(k);
+    if (t) return t;
+  }
+  return null;
+}
+
+/* ===============================
+   🔥 POPULATE DROPDOWN TAHUN
+================================ */
+function populateTahunDropdown() {
+  const select = document.getElementById("mitra-filter-tahun");
+  if (!select) return;
+
+  const currentValue = select.value;
+
+  // Kumpulkan semua tahun unik dari kegiatan
+  const tahunSet = new Set();
+  MITRA_GROUPED.forEach(m => {
+    m.kegiatan.forEach(k => {
+      const t = getTahunFromKegiatan(k);
+      if (t) tahunSet.add(t);
+    });
+  });
+
+  // Urutkan descending (terbaru dulu)
+  const tahunList = Array.from(tahunSet).sort((a, b) => b - a);
+
+  console.log("📅 Tahun yang tersedia:", tahunList);
+
+  select.innerHTML = '<option value="">Semua Tahun</option>';
+
+  tahunList.forEach(tahun => {
+    const option = document.createElement("option");
+    option.value = tahun;
+    option.textContent = tahun;
+    select.appendChild(option);
+  });
+
+  // Restore value
+  if (currentValue && tahunList.includes(currentValue)) {
+    select.value = currentValue;
+  }
+}
+
+/* ===============================
    BUILD MITRA FROM KEGIATAN
 ================================ */
 function buildMitraFromKegiatan() {
@@ -61,6 +120,7 @@ function buildMitraGroupedFromKegiatan() {
     map[namaMitra].kegiatan.push({
       nama: k.bentuk || k.deskripsi || "-",
       tanggal: k.tanggal || "",
+      tahun: k.tahun || "", // 🔥 pastikan tahun tersimpan
       pj: k.pj || "-",
       mitra: k.mitra || "-",
       jenisDokumen: k.jenisDokumen || "-",
@@ -71,8 +131,9 @@ function buildMitraGroupedFromKegiatan() {
   MITRA_GROUPED = Object.values(map);
   MITRA_FILTERED = [...MITRA_GROUPED];
 
-  // 🔥 POPULATE DROPDOWN TINGKAT (bukan jenis!)
+  // 🔥 Populate kedua dropdown
   populateTingkatDropdown();
+  populateTahunDropdown(); // 🔥 BARU
 
   console.log("MITRA_GROUPED:", MITRA_GROUPED);
 }
@@ -167,37 +228,51 @@ function populateJenisMitraDropdown() {
   }
 }
 /* ===============================
-   🔥 FILTER - DIPERBAIKI UNTUK TINGKAT
+   🔥 FILTER - UPDATE: TAMBAH TAHUN
 ================================ */
 function applyMitraPageFilter() {
   const searchInput = document.getElementById("mitra-search");
-  const tingkatSelect = document.getElementById("mitra-filter-tingkat"); // 🔥 UBAH
+  const tingkatSelect = document.getElementById("mitra-filter-tingkat");
+  const tahunSelect = document.getElementById("mitra-filter-tahun"); // 🔥 BARU
 
-  if (!searchInput || !tingkatSelect) {
+  if (!searchInput || !tingkatSelect || !tahunSelect) {
     console.warn("Filter element tidak ditemukan!");
     return;
   }
 
   const keyword = searchInput.value.toLowerCase().trim();
-  const tingkat = tingkatSelect.value.trim(); // 🔥 UBAH: jenis → tingkat
+  const tingkat = tingkatSelect.value.trim();
+  const tahun = tahunSelect.value.trim(); // 🔥 BARU
 
   console.log("🔍 Filter diterapkan:");
   console.log("   - Keyword:", JSON.stringify(keyword));
   console.log("   - Tingkat:", JSON.stringify(tingkat));
+  console.log("   - Tahun:", JSON.stringify(tahun)); // 🔥 BARU
   console.log("   - Total data sebelum filter:", MITRA_GROUPED.length);
 
   MITRA_FILTERED = MITRA_GROUPED.filter((m) => {
-    // 🔥 FILTER TINGKAT - case insensitive + trim
+
+    // 🔥 FILTER TINGKAT
     let matchTingkat = true;
     if (tingkat) {
       const mTingkat = (m.tingkat || "").trim();
       matchTingkat = mTingkat.toLowerCase() === tingkat.toLowerCase();
     }
 
+    // 🔥 FILTER TAHUN (BARU)
+    let matchTahun = true;
+    if (tahun) {
+      // Cek apakah ada kegiatan di mitra ini yang tahunnya cocok
+      matchTahun = m.kegiatan.some(k => {
+        const kTahun = getTahunFromKegiatan(k);
+        return kTahun === tahun;
+      });
+    }
+
     // 🔥 FILTER KEYWORD
     let matchKeyword = true;
     if (keyword) {
-      matchKeyword = 
+      matchKeyword =
         (m.mitra || "").toLowerCase().includes(keyword) ||
         (m.tingkat || "").toLowerCase().includes(keyword) ||
         (m.fakultas || "").toLowerCase().includes(keyword) ||
@@ -210,44 +285,81 @@ function applyMitraPageFilter() {
         );
     }
 
-    return matchTingkat && matchKeyword; // 🔥 UBAH
+    return matchTingkat && matchTahun && matchKeyword; // 🔥 Tambah matchTahun
   });
 
   console.log("✅ Hasil filter:", MITRA_FILTERED.length, "data");
 
-  // Debug jika hasil 0
-  if (MITRA_FILTERED.length === 0 && tingkat) {
-    console.warn("⚠️ Tidak ada data untuk tingkat:", tingkat);
-    const tingkatAsli = [...new Set(MITRA_GROUPED.map(m => m.tingkat))];
-    console.log("💡 Tingkat yang ada di data:", tingkatAsli);
-  }
+  // 🔥 Update badges filter aktif
+  renderActiveFilterBadges(keyword, tingkat, tahun);
 
   MITRA_PAGE = 1;
   renderMitraGroupedTable();
 }
-
 /* ===============================
-   🔥 RESET FILTER - DIPERBAIKI
+   🔥 RESET FILTER - UPDATE
 ================================ */
 function resetMitraPageFilters() {
   const searchInput = document.getElementById("mitra-search");
-  const tingkatSelect = document.getElementById("mitra-filter-tingkat"); // 🔥 UBAH
+  const tingkatSelect = document.getElementById("mitra-filter-tingkat");
+  const tahunSelect = document.getElementById("mitra-filter-tahun"); // 🔥 BARU
 
   if (searchInput) searchInput.value = "";
-  if (tingkatSelect) tingkatSelect.value = ""; // 🔥 UBAH
+  if (tingkatSelect) tingkatSelect.value = "";
+  if (tahunSelect) tahunSelect.value = ""; // 🔥 BARU
 
   MITRA_FILTERED = [...MITRA_GROUPED];
   MITRA_PAGE = 1;
 
+  renderActiveFilterBadges("", "", ""); // 🔥 Hapus badges
   renderMitraGroupedTable();
 
-  const btn = event?.target?.closest?.('button');
+  // Animasi tombol
+  const btn = event?.target?.closest?.("button");
   if (btn) {
-    btn.classList.add('scale-95');
-    setTimeout(() => btn.classList.remove('scale-95'), 150);
+    btn.classList.add("scale-95");
+    setTimeout(() => btn.classList.remove("scale-95"), 150);
   }
 }
+/* ===============================
+   🔥 BADGES FILTER AKTIF
+================================ */
+function renderActiveFilterBadges(keyword, tingkat, tahun) {
+  const container = document.getElementById("mitra-active-filters");
+  if (!container) return;
 
+  const badges = [];
+
+  if (keyword) {
+    badges.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-700">
+      🔍 "${keyword}"
+    </span>`);
+  }
+  if (tingkat) {
+    badges.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+      🏛️ ${tingkat}
+    </span>`);
+  }
+  if (tahun) {
+    badges.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
+      📅 ${tahun}
+    </span>`);
+  }
+
+  if (badges.length > 0) {
+    container.classList.remove("hidden");
+    container.innerHTML = `
+      <span class="text-xs text-gray-500 font-medium">Filter aktif:</span>
+      ${badges.join("")}
+      <button onclick="resetMitraPageFilters()" 
+        class="text-xs text-red-500 hover:text-red-700 font-medium ml-1 underline">
+        Hapus semua
+      </button>
+    `;
+  } else {
+    container.classList.add("hidden");
+  }
+}
 /* ===============================
    PAGINATED DATA MITRA
 =============================== */
@@ -457,13 +569,18 @@ function goToMitraPage(page) {
 }
 
 /* ===============================
-   🔥 DOWNLOAD CSV - SUDAH DI-RENAME
+   🔥 DOWNLOAD CSV - UPDATE
 ================================ */
 function downloadMitraPageCSV() {
   if (!MITRA_FILTERED.length) {
     alert("Tidak ada data untuk diunduh!");
     return;
   }
+
+  const tahunSelect = document.getElementById("mitra-filter-tahun");
+  const tingkatSelect = document.getElementById("mitra-filter-tingkat");
+  const tahunLabel = tahunSelect?.value || "SemuaTahun";
+  const tingkatLabel = tingkatSelect?.value || "SemuaTingkat";
 
   let csv = "No,Mitra,Tingkat Kerjasama,Jumlah Kegiatan,Jenis Mitra,Fakultas\n";
 
@@ -486,7 +603,7 @@ function downloadMitraPageCSV() {
   const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `Data_Mitra_${formatTanggalFileMitra()}.csv`;
+  link.download = `Data_Mitra_${tingkatLabel}_${tahunLabel}_${formatTanggalFileMitra()}.csv`; // 🔥
   link.click();
 }
 
