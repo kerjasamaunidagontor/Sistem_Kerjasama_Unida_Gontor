@@ -79,6 +79,15 @@ let FILTER_DELEGATION_BOUND = false;
 /* ===============================
    APPLY FILTER (GLOBAL + PER KOLOM)
 =============================== */
+function applyKerjasamaFilter() {
+  SEARCH_KEY = (document.getElementById("searchKerjasama")?.value || "").toLowerCase().trim();
+  CURRENT_PAGE = 1;
+  renderKerjasamaTable();
+}
+
+/* ===============================
+   APPLY FILTER (GLOBAL + PER KOLOM)
+=============================== */
 function getFilteredData() {
   const role = (typeof getRole === "function") ? getRole() : "admin";
   const username = localStorage.getItem("username");
