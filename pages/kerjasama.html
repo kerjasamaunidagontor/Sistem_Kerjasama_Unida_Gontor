@@ -20,18 +20,25 @@
       id="searchKerjasama"
       type="text"
       placeholder="Cari semua data..."
+   <input
+      id="searchKerjasama"
+      type="text"
+      oninput="applyKerjasamaFilter()"
+      placeholder="Cari semua data..."
       class="input w-full sm:w-64"
     />
     <!-- 🔥 FILTER DROPDOWN TAHUN -->
-  <select
+    <select
       id="filter-tahun"
+      onchange="applyKerjasamaFilter()"
       class="border rounded-lg px-3 py-2 text-xs sm:text-sm w-full sm:w-40 focus:ring-2 focus:ring-purple-500 focus:outline-none bg-white"
     >
       <option value="">Semua Tahun</option>
     </select>
     <!-- 🔥 FILTER DROPDOWN TINGKAT -->
-  <select
+    <select
       id="filter-tingkat"
+      onchange="applyKerjasamaFilter()"
       class="border rounded-lg px-3 py-2 text-xs sm:text-sm w-full sm:w-44 focus:ring-2 focus:ring-purple-500 focus:outline-none bg-white"
     >
       <option value="">Semua Tingkat</option>
@@ -95,13 +102,13 @@
     <th class="p-3 text-left w-32">Jenis Mitra</th>
     <th class="p-3 text-center w-24">Aksi</th>
   </tr>
-  
   <!-- 🔍 BARIS FILTER PER KOLOM -->
   <tr class="bg-gray-50 border-t">
     
     <!-- Mitra - TEXT SEARCH -->
     <th class="p-2">
       <input type="text" id="filter-mitra" 
+             oninput="applyKerjasamaFilter()"
              placeholder="Cari mitra..." 
              class="w-full text-xs px-2 py-1.5 border border-gray-300 rounded bg-white focus:border-purple-500 focus:ring-1 focus:ring-purple-200 outline-none transition placeholder-gray-400">
     </th>
@@ -109,6 +116,7 @@
     <!-- Benua - DROPDOWN -->
     <th class="p-2">
       <select id="filter-benua" 
+              onchange="applyKerjasamaFilter()"
               class="w-full text-xs px-2 py-1.5 border border-gray-300 rounded bg-white focus:border-purple-500 focus:ring-1 focus:ring-purple-200 outline-none transition">
         <option value="">Semua Benua</option>
       </select>
@@ -117,22 +125,26 @@
     <!-- Negara - DROPDOWN -->
     <th class="p-2">
       <select id="filter-negara" 
+              onchange="applyKerjasamaFilter()"
               class="w-full text-xs px-2 py-1.5 border border-gray-300 rounded bg-white focus:border-purple-500 focus:ring-1 focus:ring-purple-200 outline-none transition">
         <option value="">Semua Negara</option>
       </select>
     </th>
     
     <!-- Jumlah Implementasi - SINGLE NUMBER FILTER -->
-<th class="p-2">
+    <th class="p-2">
       <input type="number" id="filter-jumlah" 
+             oninput="applyKerjasamaFilter()"
+             onchange="applyKerjasamaFilter()"
              placeholder="Cari jumlah..." 
              class="w-full text-xs px-2 py-1.5 border border-gray-300 rounded bg-white focus:border-purple-500 focus:ring-1 focus:ring-purple-200 outline-none transition placeholder-gray-400"
              min="1">
     </th>
     
     <!-- Jenis Mitra - DROPDOWN -->
-     <th class="p-2">
+    <th class="p-2">
       <select id="filter-jenis-mitra" 
+              onchange="applyKerjasamaFilter()"
               class="w-full text-xs px-2 py-1.5 border border-gray-300 rounded bg-white focus:border-purple-500 focus:ring-1 focus:ring-purple-200 outline-none transition">
         <option value="">Semua Jenis</option>
       </select>
