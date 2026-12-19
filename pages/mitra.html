@@ -1,68 +1,116 @@
 <!-- FILTER SECTION -->
-<div class="bg-white p-4 rounded-xl shadow mb-6">
-  <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-    
-    <!-- SEARCH - 🔥 fungsi di-rename -->
-    <input
-      type="text"
-      id="mitra-search"
-      oninput="applyMitraPageFilter()"
-      placeholder="Cari mitra / kegiatan / PJ..."
-      class="border rounded-lg px-4 py-2 w-full sm:w-72 text-sm focus:ring-2 focus:ring-cyan-500 focus:outline-none"
-    />
+<div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border border-gray-100 mb-6">
 
-    <!-- FILTER DROPDOWN - 🔥 UNTUK TINGKAT KERJASAMA -->
-<select
-  id="mitra-filter-tingkat"
-  onchange="applyMitraPageFilter()"
-  class="border rounded-lg px-4 py-2 text-sm w-full sm:w-60 focus:ring-2 focus:ring-cyan-500 focus:outline-none"
->
-  <option value="">Semua Tingkat Kerjasama</option>
-  <option value="Lokal">Lokal</option>
-  <option value="Nasional">Nasional</option>
-  <option value="Internasional">Internasional</option>
-</select>
+  <!-- ROW 1: SEARCH + FILTERS -->
+  <div class="flex flex-col lg:flex-row gap-3 lg:items-center">
+
+    <!-- SEARCH -->
+    <div class="relative flex-1">
+      <input
+        type="text"
+        id="mitra-search"
+        oninput="applyMitraPageFilter()"
+        placeholder="Cari mitra / kegiatan / PJ..."
+        class="w-full border border-gray-300 rounded-lg pl-10 pr-4 py-2.5 text-sm
+               focus:ring-2 focus:ring-purple-500 focus:border-purple-500 focus:outline-none
+               placeholder:text-gray-400 transition"
+      />
+      <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
+           fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+      </svg>
+    </div>
+
+    <!-- FILTER GROUP -->
+    <div class="flex flex-col sm:flex-row gap-2 sm:gap-3">
+
+      <!-- FILTER TAHUN -->
+      <select
+        id="mitra-filter-tahun"
+        onchange="applyMitraPageFilter()"
+        class="border border-gray-300 rounded-lg px-4 py-2.5 text-sm w-full sm:w-44
+               focus:ring-2 focus:ring-purple-500 focus:border-purple-500 focus:outline-none
+               bg-white cursor-pointer transition"
+      >
+        <option value="">Semua Tahun</option>
+      </select>
+
+      <!-- FILTER TINGKAT -->
+      <select
+        id="mitra-filter-tingkat"
+        onchange="applyMitraPageFilter()"
+        class="border border-gray-300 rounded-lg px-4 py-2.5 text-sm w-full sm:w-52
+               focus:ring-2 focus:ring-purple-500 focus:border-purple-500 focus:outline-none
+               bg-white cursor-pointer transition"
+      >
+        <option value="">Semua Tingkat Kerjasama</option>
+        <option value="Lokal">Lokal</option>
+        <option value="Nasional">Nasional</option>
+        <option value="Internasional">Internasional</option>
+      </select>
+
+    </div>
   </div>
 
-  <!-- DOWNLOAD BUTTONS & RESET FILTER -->
-  <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between mt-3">
-    
-    <!-- Tombol Download - 🔥 fungsi di-rename -->
+  <!-- ROW 2: ACTIONS -->
+  <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between mt-4 pt-4 border-t border-gray-100">
+
+    <!-- DOWNLOAD BUTTONS -->
     <div class="flex flex-wrap gap-2">
-      <button onclick="downloadMitraPageCSV()" class="btn-green px-4 py-2 rounded-lg text-white text-sm font-medium bg-green-600 hover:bg-green-700 transition">
-        📄 CSV
+      <button onclick="downloadMitraPageCSV()"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-white text-sm font-medium
+               bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        CSV
       </button>
-      <button onclick="downloadMitraPageExcel()" class="btn-blue px-4 py-2 rounded-lg text-white text-sm font-medium bg-blue-600 hover:bg-blue-700 transition">
-        📊 Excel
+
+      <button onclick="downloadMitraPageExcel()"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-white text-sm font-medium
+               bg-blue-600 hover:bg-blue-700 active:scale-95 transition-all shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+        </svg>
+        Excel
       </button>
-      <button onclick="downloadMitraPagePDF()" class="btn-red px-4 py-2 rounded-lg text-white text-sm font-medium bg-red-600 hover:bg-red-700 transition">
-        📑 PDF
+
+      <button onclick="downloadMitraPagePDF()"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-white text-sm font-medium
+               bg-red-600 hover:bg-red-700 active:scale-95 transition-all shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+        </svg>
+        PDF
       </button>
     </div>
 
-    <!-- Tombol Reset - 🔥 fungsi di-rename -->
-    <div class="flex justify-end">
-      <button onclick="resetMitraPageFilters()" 
-              class="group relative inline-flex items-center gap-2 px-4 py-2 text-gray-600 text-xs font-medium 
-                     hover:text-purple-600 hover:bg-purple-50 
-                     focus:outline-none focus:ring-2 focus:ring-purple-400 
-                     rounded-lg transition-all duration-200">
-        <span class="relative">
-          <svg class="w-4 h-4 transition-transform duration-300 group-hover:rotate-180" 
-               fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
-          <span class="absolute -top-1 -right-1 flex h-2 w-2">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
-          </span>
-        </span>
-        <span>Reset Filter</span>
-      </button>
-    </div>
+    <!-- RESET BUTTON -->
+    <button onclick="resetMitraPageFilters()"
+      class="inline-flex items-center gap-2 px-4 py-2 text-gray-500 text-sm font-medium
+             hover:text-purple-600 hover:bg-purple-50 rounded-lg
+             focus:outline-none focus:ring-2 focus:ring-purple-300
+             border border-gray-200 hover:border-purple-300 transition-all duration-200 self-start sm:self-auto">
+      <svg class="w-4 h-4 transition-transform duration-300 hover:rotate-180"
+           fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+      </svg>
+      Reset Filter
+    </button>
 
   </div>
+
+  <!-- ACTIVE FILTER BADGES (opsional, tampil saat ada filter aktif) -->
+  <div id="mitra-active-filters" class="hidden flex flex-wrap gap-2 mt-3 pt-3 border-t border-gray-100">
+    <span class="text-xs text-gray-500 font-medium">Filter aktif:</span>
+    <!-- Badges di-inject oleh JS -->
+  </div>
+
 </div>
 
 <!-- DATA SECTION -->
