@@ -79,20 +79,15 @@ let FILTER_DELEGATION_BOUND = false;
 /* ===============================
    APPLY FILTER (GLOBAL + PER KOLOM)
 =============================== */
-function applyKerjasamaFilter() {
-  SEARCH_KEY = (document.getElementById("searchKerjasama")?.value || "").toLowerCase().trim();
-  CURRENT_PAGE = 1;
-  renderKerjasamaTable();
-}
-
-/* ===============================
-   GET FILTERED DATA
-=============================== */
 function getFilteredData() {
   const role = (typeof getRole === "function") ? getRole() : "admin";
   const username = localStorage.getItem("username");
 
   let data = Array.isArray(window.KERJASAMA) ? window.KERJASAMA : [];
+  console.log("📊 Total data sebelum filter:", data.length);
+  if (data.length > 0) {
+    console.log("🔑 Contoh KEY data baris pertama:", Object.keys(data[0]));
+  }
 
   if (role !== "admin") {
     data = data.filter(item =>
@@ -109,7 +104,11 @@ function getFilteredData() {
   const filterTahun      = (document.getElementById("filter-tahun")?.value || "").trim();
   const filterTingkat    = (document.getElementById("filter-tingkat")?.value || "").toLowerCase().trim();
 
-  return data.filter((item) => {
+  console.log("🎯 Nilai filter saat ini:", {
+    globalKeyword, filterMitra, filterBenua, filterNegara, filterJenisMitra, filterTahun, filterTingkat
+  });
+
+  const hasil = data.filter((item) => {
     const matchGlobal = !globalKeyword || Object.values(item).some((val) =>
       String(val ?? "").toLowerCase().includes(globalKeyword)
     );
@@ -124,6 +123,9 @@ function getFilteredData() {
     return matchGlobal && matchMitra && matchBenua && matchNegara &&
            matchJenisMitra && matchTahun && matchTingkat;
   });
+
+  console.log("✅ Total data setelah filter:", hasil.length);
+  return hasil;
 }
 /* ===============================
    POPULATE DROPDOWN FILTER DARI DATA
