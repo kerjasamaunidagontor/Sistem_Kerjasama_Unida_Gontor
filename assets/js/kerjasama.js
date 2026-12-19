@@ -44,9 +44,9 @@ async function loadKerjasamaFromSheet() {
     populateKerjasamaFilters();
 
     // 🔥 2. BIND EVENT LISTENER FILTER (TAMBAHKAN INI)
-    bindFilterDropdowns();
+    // bindFilterDropdowns();
 
-    // 🔥 3. Render tabel utama
+    // 🔥 2. Render tabel utama
     renderKerjasamaTable();
 
     // 🔥 3. Render chart HANYA jika fungsinya ada (halaman analitik)
@@ -186,11 +186,13 @@ function populateKerjasamaFilters() {
    🔥 RESET FILTERS (DIPERBAIKI)
    - Tambah reset Tahun & Tingkat
 =============================== */
-function resetKerjasamaFilters() {
-  const ids = ["searchKerjasama", "filter-mitra", "filter-jumlah", "filter-benua", "filter-negara", "filter-jenis-mitra", "filter-tahun", "filter-tingkat"];
+function resetKerjasamaFilters(event) {
+  const ids = ["searchKerjasama", "filter-mitra", "filter-jumlah", 
+               "filter-benua", "filter-negara", "filter-jenis-mitra", 
+               "filter-tahun", "filter-tingkat"];
   ids.forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.value = ""; // 🔥 guard
+    if (el) el.value = "";
   });
 
   SEARCH_KEY = "";
@@ -208,29 +210,12 @@ function resetKerjasamaFilters() {
    - Tambahkan ini agar dropdown & search memicu re-render
 =============================== */
 function bindFilterDropdowns() {
-  const ids = [
-    "filter-mitra", "filter-benua", "filter-negara",
-    "filter-jenis-mitra", "filter-tahun", "filter-tingkat", "filter-jumlah"
-  ];
-
-  ids.forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    // JANGAN cloneNode! Cukup pasang handler (overwrite, anti duplikat)
-    el.onchange = () => { CURRENT_PAGE = 1; renderKerjasamaTable(); };
-    if (el.tagName === "INPUT") {
-      el.oninput = () => { CURRENT_PAGE = 1; renderKerjasamaTable(); };
-    }
-  });
-
-  const searchEl = document.getElementById("searchKerjasama");
-  if (searchEl) {
-    searchEl.oninput = (e) => {
-      SEARCH_KEY = e.target.value.toLowerCase();
-      CURRENT_PAGE = 1;
-      renderKerjasamaTable();
-    };
-  }
+  // ✅ TIDAK PERLU APA-APA
+  // Semua handler sudah terpasang via inline attribute di HTML:
+  // - oninput="applyKerjasamaFilter()"
+  // - onkeyup="applyKerjasamaFilter()"  
+  // - onchange="applyKerjasamaFilter()"
+  console.log("✅ Filter handlers sudah terpasang via HTML inline attributes");
 }
 /* ===============================
    GROUP BY MITRA
