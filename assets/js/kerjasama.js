@@ -43,10 +43,10 @@ async function loadKerjasamaFromSheet() {
     // 🔥 1. POPULATE FILTER DULU
     populateKerjasamaFilters();
 
-    // 🔥 2. BIND EVENT LISTENER FILTER (TAMBAHKAN INI)
+    // 🔥 2. BIND EVENT LISTENER FILTER (PASTIKAN BARIS INI AKTIF / TIDAK DIKOMENTARI)
     bindFilterDropdowns();
 
-    // 🔥 2. Render tabel utama
+    // 🔥 3. Render tabel utama
     renderKerjasamaTable();
 
     // 🔥 3. Render chart HANYA jika fungsinya ada (halaman analitik)
@@ -209,9 +209,9 @@ function resetKerjasamaFilters(event) {
   }
 }
 /* ===============================
-   🔥 BIND FILTER DROPDOWNS & SEARCH (DIPERBAIKI)
-   - Menambahkan event listener secara eksplisit agar filter pasti berfungsi
-   - Tidak lagi bergantung 100% pada inline HTML attribute yang rentan typo
+   🔥 BIND FILTER DROPDOWNS & SEARCH (DIPERBAIKI & ROBUST)
+   - Menambahkan event listener secara eksplisit via JS
+   - Tidak lagi bergantung pada inline HTML attribute yang rentan gagal
 =============================== */
 function bindFilterDropdowns() {
   const filterIds = [
@@ -228,21 +228,19 @@ function bindFilterDropdowns() {
   filterIds.forEach(id => {
     const el = document.getElementById(id);
     if (el) {
-      // Hapus listener lama untuk menghindari duplikasi event jika fungsi dipanggil berulang
+      // 1. Bersihkan listener lama untuk mencegah duplikasi jika fungsi dipanggil berulang
       el.removeEventListener("input", applyKerjasamaFilter);
       el.removeEventListener("change", applyKerjasamaFilter);
       el.removeEventListener("keyup", applyKerjasamaFilter);
 
-      // Pasang listener baru
+      // 2. Pasang listener baru (input untuk teks real-time, change untuk dropdown)
       el.addEventListener("input", applyKerjasamaFilter);
       el.addEventListener("change", applyKerjasamaFilter);
       el.addEventListener("keyup", applyKerjasamaFilter);
     }
   });
   
-  // Debug: Cek elemen mana yang berhasil dipasang
-  const activeFilters = filterIds.filter(id => document.getElementById(id));
-  console.log("✅ Event listener filter berhasil dipasang pada:", activeFilters);
+  console.log("✅ Event listener filter berhasil dipasang secara eksplisit pada:", filterIds.filter(id => document.getElementById(id)));
 }
 /* ===============================
    GROUP BY MITRA
