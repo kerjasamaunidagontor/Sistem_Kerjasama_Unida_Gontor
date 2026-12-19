@@ -208,45 +208,29 @@ function resetKerjasamaFilters() {
    - Tambahkan ini agar dropdown & search memicu re-render
 =============================== */
 function bindFilterDropdowns() {
-  const filterIds = [
-    "filter-mitra",
-    "filter-benua",
-    "filter-negara",
-    "filter-jenis-mitra",
-    "filter-tahun",
-    "filter-tingkat",
-    "filter-jumlah"
+  const ids = [
+    "filter-mitra", "filter-benua", "filter-negara",
+    "filter-jenis-mitra", "filter-tahun", "filter-tingkat", "filter-jumlah"
   ];
 
-  // 1️⃣ Bind semua dropdown filter
-  filterIds.forEach(id => {
+  ids.forEach(id => {
     const el = document.getElementById(id);
-    if (el) {
-      // Hapus listener lama (jika ada) untuk mencegah duplikasi
-      const newEl = el.cloneNode(true);
-      el.parentNode.replaceChild(newEl, el);
-      
-      newEl.addEventListener("change", () => {
-        CURRENT_PAGE = 1; // Reset ke halaman 1 saat filter berubah
-        renderKerjasamaTable();
-      });
+    if (!el) return;
+    // JANGAN cloneNode! Cukup pasang handler (overwrite, anti duplikat)
+    el.onchange = () => { CURRENT_PAGE = 1; renderKerjasamaTable(); };
+    if (el.tagName === "INPUT") {
+      el.oninput = () => { CURRENT_PAGE = 1; renderKerjasamaTable(); };
     }
   });
 
-  // 2️⃣ Bind kolom Search (realtime saat mengetik)
   const searchEl = document.getElementById("searchKerjasama");
   if (searchEl) {
-    const newSearchEl = searchEl.cloneNode(true);
-    searchEl.parentNode.replaceChild(newSearchEl, searchEl);
-    
-    newSearchEl.addEventListener("input", (e) => {
+    searchEl.oninput = (e) => {
       SEARCH_KEY = e.target.value.toLowerCase();
       CURRENT_PAGE = 1;
       renderKerjasamaTable();
-    });
+    };
   }
-
-  console.log("✅ Filter dropdowns & search berhasil di-bind");
 }
 /* ===============================
    GROUP BY MITRA
