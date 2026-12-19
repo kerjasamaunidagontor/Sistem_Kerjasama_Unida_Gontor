@@ -50,13 +50,16 @@ async function loadKerjasamaFromSheet() {
     renderKerjasamaTable();
 
     // 🔥 3. Render chart HANYA jika fungsinya ada (halaman analitik)
-    if (typeof renderChartStatus === "function") {
-      try { renderChartStatus(); } catch (e) { console.warn("Chart status skip:", e); }
-    }
-    if (typeof renderChartSebaran === "function") {
-      try { renderChartSebaran(); } catch (e) { console.warn("Chart sebaran skip:", e); }
-    }
-
+    // ✅ SESUDAH — hanya render chart jika canvas-nya BENAR-BENAR ada di halaman
+if (typeof renderChartStatus === "function" && document.getElementById("chartStatusDokumen")) {
+  try { renderChartStatus(); } catch (e) { console.warn("Chart status skip:", e); }
+}
+if (typeof renderChartSebaran === "function" && document.getElementById("chartSebaranDokumen")) {
+  try { renderChartSebaran(); } catch (e) { console.warn("Chart sebaran skip:", e); }
+}
+if (typeof renderKalenderKerjasama === "function" && document.getElementById("kalenderKerjasama")) {
+  try { renderKalenderKerjasama(); } catch (e) { console.warn("Kalender skip:", e); }
+}
   } catch (err) {
     console.error("loadKerjasamaFromSheet error:", err);
     KERJASAMA = [];
