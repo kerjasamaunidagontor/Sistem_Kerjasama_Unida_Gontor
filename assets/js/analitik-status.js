@@ -394,7 +394,7 @@ function setStatusFilter(status) {
   }
 }
 
-function getFilteredData() {
+function getFilteredAnalitik() {
   return (window.KERJASAMA || []).filter((d) => {
     const matchStatus = currentStatusFilter === "all" || getStatusDokumen(d) === currentStatusFilter;
     const matchTahun = currentTahunFilter === "all" || getTahun(d) === currentTahunFilter;
@@ -454,7 +454,7 @@ function renderChartSebaran() {
   const ctx = canvas.getContext("2d");
   if (chartSebaran) chartSebaran.destroy();
 
-  const filteredData = getFilteredData(); // 🔥 GUNAKAN FUNGSI FILTER BARU
+  const filteredData = getFilteredAnalitik(); // 🔥 GUNAKAN FUNGSI FILTER BARU
   const hasil = hitungSebaranDokumen(filteredData);
 
   const { jenisList, tingkatList, data } = hasil;
