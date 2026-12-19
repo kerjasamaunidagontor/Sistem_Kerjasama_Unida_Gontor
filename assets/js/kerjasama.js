@@ -40,10 +40,13 @@ async function loadKerjasamaFromSheet() {
 
     console.log("KERJASAMA from sheet:", KERJASAMA);
 
-    // 🔥 1. POPULATE FILTER DULU (sebelum render, biar dropdown langsung berisi)
+    // 🔥 1. POPULATE FILTER DULU
     populateKerjasamaFilters();
 
-    // 🔥 2. Render tabel utama
+    // 🔥 2. BIND EVENT LISTENER FILTER (TAMBAHKAN INI)
+    bindFilterDropdowns();
+
+    // 🔥 3. Render tabel utama
     renderKerjasamaTable();
 
     // 🔥 3. Render chart HANYA jika fungsinya ada (halaman analitik)
@@ -199,6 +202,51 @@ function resetKerjasamaFilters() {
     btn.classList.add("scale-95");
     setTimeout(() => btn.classList.remove("scale-95"), 150);
   }
+}
+/* ===============================
+   🔥 BIND FILTER DROPDOWNS & SEARCH
+   - Tambahkan ini agar dropdown & search memicu re-render
+=============================== */
+function bindFilterDropdowns() {
+  const filterIds = [
+    "filter-mitra",
+    "filter-benua",
+    "filter-negara",
+    "filter-jenis-mitra",
+    "filter-tahun",
+    "filter-tingkat",
+    "filter-jumlah"
+  ];
+
+  // 1️⃣ Bind semua dropdown filter
+  filterIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      // Hapus listener lama (jika ada) untuk mencegah duplikasi
+      const newEl = el.cloneNode(true);
+      el.parentNode.replaceChild(newEl, el);
+      
+      newEl.addEventListener("change", () => {
+        CURRENT_PAGE = 1; // Reset ke halaman 1 saat filter berubah
+        renderKerjasamaTable();
+      });
+    }
+  });
+
+  // 2️⃣ Bind kolom Search (realtime saat mengetik)
+  const searchEl = document.getElementById("searchKerjasama");
+  if (searchEl) {
+    const newSearchEl = searchEl.cloneNode(true);
+    searchEl.parentNode.replaceChild(newSearchEl, searchEl);
+    
+    newSearchEl.addEventListener("input", (e) => {
+      SEARCH_KEY = e.target.value.toLowerCase();
+      CURRENT_PAGE = 1;
+      renderKerjasamaTable();
+    });
+  }
+
+  console.log("✅ Filter dropdowns & search berhasil di-bind");
 }
 /* ===============================
    GROUP BY MITRA
