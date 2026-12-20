@@ -569,7 +569,7 @@ function goToMitraPage(page) {
 }
 
 /* ===============================
-   🔥 DOWNLOAD CSV - UPDATE
+   🔥 DOWNLOAD CSV - UPDATE (+ SIMKERMA)
 ================================ */
 function downloadMitraPageCSV() {
   if (!MITRA_FILTERED.length) {
@@ -592,10 +592,10 @@ function downloadMitraPageCSV() {
 
   MITRA_FILTERED.forEach((m) => {
     csv += `Mitra: ${m.mitra}\n`;
-    csv += "No,Nama Kegiatan,Tanggal,PJ,Mitra Terkait,Jenis Dokumen\n";
+    csv += "No,Nama Kegiatan,Tanggal,PJ,Mitra Terkait,Jenis Dokumen,Link SIMKERMA\n";
 
     m.kegiatan.forEach((k, idx) => {
-      csv += `${idx + 1},"${k.nama}","${k.tanggal ? formatTanggalMitra(k.tanggal) : "-"}","${k.pj}","${k.mitra}","${k.jenisDokumen}"\n`;
+      csv += `${idx + 1},"${k.nama}","${k.tanggal ? formatTanggalMitra(k.tanggal) : "-"}","${k.pj}","${k.mitra}","${k.jenisDokumen}","${k.linkSimkerma || "-"}"\n`;
     });
     csv += "\n";
   });
@@ -603,12 +603,12 @@ function downloadMitraPageCSV() {
   const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `Data_Mitra_${tingkatLabel}_${tahunLabel}_${formatTanggalFileMitra()}.csv`; // 🔥
+  link.download = `Data_Mitra_${tingkatLabel}_${tahunLabel}_${formatTanggalFileMitra()}.csv`;
   link.click();
 }
 
 /* ===============================
-   🔥 DOWNLOAD EXCEL - SUDAH DI-RENAME
+   🔥 DOWNLOAD EXCEL - UPDATE (+ SIMKERMA)
 ================================ */
 function downloadMitraPageExcel() {
   if (!MITRA_FILTERED.length) {
@@ -667,7 +667,7 @@ function downloadMitraPageExcel() {
       <br><br>
       <table>
         <tr class="header">
-          <th colspan="6">DETAIL KEGIATAN PER MITRA</th>
+          <th colspan="7">DETAIL KEGIATAN PER MITRA</th>
         </tr>
       </table>`;
 
@@ -676,7 +676,7 @@ function downloadMitraPageExcel() {
       <br>
       <table>
         <tr class="header">
-          <th colspan="6">Mitra: ${m.mitra}</th>
+          <th colspan="7">Mitra: ${m.mitra}</th>
         </tr>
         <tr>
           <th>No</th>
@@ -685,9 +685,14 @@ function downloadMitraPageExcel() {
           <th>PJ</th>
           <th>Mitra Terkait</th>
           <th>Jenis Dokumen</th>
+          <th>Link SIMKERMA</th>
         </tr>`;
 
     m.kegiatan.forEach((k, idx) => {
+      const linkHtml = k.linkSimkerma
+        ? `<a href="${k.linkSimkerma}" target="_blank">${k.linkSimkerma}</a>`
+        : "-";
+
       html += `
         <tr>
           <td>${idx + 1}</td>
@@ -696,6 +701,7 @@ function downloadMitraPageExcel() {
           <td>${k.pj}</td>
           <td>${k.mitra}</td>
           <td>${k.jenisDokumen}</td>
+          <td>${linkHtml}</td>
         </tr>`;
     });
 
@@ -712,7 +718,7 @@ function downloadMitraPageExcel() {
 }
 
 /* ===============================
-   🔥 DOWNLOAD PDF - SUDAH DI-RENAME
+   🔥 DOWNLOAD PDF - UPDATE (+ SIMKERMA)
 ================================ */
 function downloadMitraPagePDF() {
   if (!MITRA_FILTERED.length) {
@@ -760,13 +766,17 @@ function downloadMitraPagePDF() {
       k.pj,
       k.mitra,
       k.jenisDokumen,
+      k.linkSimkerma || "-",
     ]);
 
     doc.autoTable({
       startY: 28,
-      head: [["No", "Nama Kegiatan", "Tanggal", "PJ", "Mitra Terkait", "Jenis Dokumen"]],
+      head: [["No", "Nama Kegiatan", "Tanggal", "PJ", "Mitra Terkait", "Jenis Dokumen", "Link SIMKERMA"]],
       body: detailData,
-      styles: { fontSize: 7, cellPadding: 2 },
+      styles: { fontSize: 7, cellPadding: 2, overflow: "linebreak" },
+      columnStyles: {
+        6: { cellWidth: 60 }, // Agar URL panjang turun ke bawah dan tidak merusak tabel
+      },
       headStyles: { fillColor: [74, 144, 217], textColor: 255 },
       alternateRowStyles: { fillColor: [240, 248, 255] },
     });
